@@ -1,0 +1,2110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>幻化棋 - 在线对战</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial Rounded MT Bold', 'Arial', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #6ecbf5 0%, #059ee3 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            color: #333;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 800px;
+        }
+        h1 {
+            font-size: 3.5rem;
+            color: white;
+            text-shadow: 3px 3px 0 #ff6b9d, 6px 6px 0 rgba(0, 0, 0, 0.2);
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+        .subtitle {
+            font-size: 1.2rem;
+            color: #ffe66d;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .game-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 30px;
+            max-width: 1200px;
+            width: 100%;
+        }
+        .left-panel, .right-panel {
+            flex: 1;
+            min-width: 300px;
+            max-width: 350px;
+        }
+        .center-panel {
+            flex: 2;
+            min-width: 400px;
+            max-width: 500px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .panel {
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            border: 5px solid #ff9e6d;
+            margin-bottom: 20px;
+        }
+        .panel-title {
+            font-size: 1.8rem;
+            color: #ff6b9d;
+            margin-bottom: 15px;
+            text-align: center;
+            border-bottom: 3px dashed #ff9e6d;
+            padding-bottom: 8px;
+        }
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+        }
+        .score {
+            text-align: center;
+            padding: 15px;
+            border-radius: 15px;
+            width: 45%;
+        }
+        .black-score {
+            background-color: #333;
+            color: white;
+        }
+        .white-score {
+            background-color: #f0f0f0;
+            color: #333;
+            border: 3px solid #ccc;
+        }
+        .score-setting {
+            background-color: #f9f9f9;
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            border: 2px solid #6ecbf5;
+        }
+        .score-setting-title {
+            font-size: 1.2rem;
+            color: #059ee3;
+            margin-bottom: 10px;
+            text-align: center;
+            font-weight: bold;
+        }
+        .score-inputs {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .score-input-group {
+            flex: 1;
+            text-align: center;
+        }
+        .score-input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+        .score-input-group input {
+            width: 80px;
+            padding: 8px;
+            border-radius: 8px;
+            border: 2px solid #6ecbf5;
+            font-size: 1.1rem;
+            text-align: center;
+        }
+        .score-input-group input:focus {
+            outline: none;
+            border-color: #ff6b9d;
+        }
+        .player-turn {
+            font-size: 1.5rem;
+            text-align: center;
+            padding: 12px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        .black-turn {
+            background-color: #333;
+            color: white;
+            border: 4px solid #ff9e6d;
+        }
+        .white-turn {
+            background-color: #f0f0f0;
+            color: #333;
+            border: 4px solid #ff9e6d;
+        }
+        .game-info {
+            font-size: 1.1rem;
+            line-height: 1.5;
+            margin-bottom: 15px;
+        }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(5, 1fr);
+            gap: 4px;
+            width: 400px;
+            height: 400px;
+            background-color: #ff9e6d;
+            padding: 8px;
+            border-radius: 10px;
+            border: 8px solid #ff6b9d;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            margin: 0 auto;
+        }
+        .cell {
+            background-color: #ffe6c9;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            border: 2px solid #ffb38a;
+        }
+        .cell:hover {
+            background-color: #ffd5a8;
+            transform: scale(1.05);
+        }
+        .cell.possible-move {
+            background-color: #c1f0c1;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(129, 230, 129, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(129, 230, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(129, 230, 129, 0); }
+        }
+        .piece {
+            width: 80%;
+            height: 80%;
+            border-radius: 50%;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        .black-piece {
+            background: radial-gradient(circle at 30% 30%, #666, #000);
+            border: 3px solid #333;
+        }
+        .white-piece {
+            background: radial-gradient(circle at 30% 30%, #fff, #ccc);
+            border: 3px solid #aaa;
+        }
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        .primary-btn {
+            background: linear-gradient(to right, #ff6b9d, #ff9e6d);
+            color: white;
+        }
+        .secondary-btn {
+            background: linear-gradient(to right, #6ecbf5, #059ee3);
+            color: white;
+        }
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+        button:active {
+            transform: translateY(1px);
+        }
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .sound-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .sound-btn {
+            padding: 8px 15px;
+            font-size: 0.9rem;
+        }
+        .rule-item {
+            margin-bottom: 15px;
+            padding-left: 10px;
+            border-left: 4px solid #6ecbf5;
+        }
+        .rule-title {
+            font-weight: bold;
+            color: #059ee3;
+            margin-bottom: 5px;
+        }
+        .rule-desc {
+            font-size: 0.95rem;
+        }
+        .message-box {
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            width: 100%;
+            text-align: center;
+            border: 4px solid #ff9e6d;
+            font-size: 1.2rem;
+            font-weight: bold;
+            min-height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .highlight {
+            color: #ff6b9d;
+            font-weight: bold;
+        }
+        .elimination-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        .elimination-btn {
+            padding: 8px 15px;
+            font-size: 0.9rem;
+        }
+        .selected {
+            background-color: #ff6b9d !important;
+            color: white !important;
+        }
+        .rect-type {
+            font-size: 0.8rem;
+            color: #666;
+            margin-left: 5px;
+        }
+        .solid-rect {
+            color: #ff6b9d;
+        }
+        .hollow-rect {
+            color: #6ecbf5;
+        }
+        .game-mode-selector {
+            margin-bottom: 20px;
+        }
+        .game-mode-selector select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            border: 2px solid #6ecbf5;
+            font-size: 1rem;
+            margin-bottom: 10px;
+        }
+        .difficulty-selector {
+            display: none;
+            margin-top: 10px;
+        }
+        .difficulty-selector.active {
+            display: block;
+        }
+        .difficulty-options {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        .difficulty-btn {
+            padding: 8px 15px;
+            font-size: 0.9rem;
+            background: #6ecbf5;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .difficulty-btn.active {
+            background: #ff6b9d;
+            transform: scale(1.05);
+        }
+        footer {
+            margin-top: 30px;
+            text-align: center;
+            color: white;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        @media (max-width: 1100px) {
+            .game-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            .left-panel, .right-panel, .center-panel {
+                max-width: 90%;
+            }
+        }
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+            .board {
+                width: 90vw;
+                height: 90vw;
+                max-width: 400px;
+                max-height: 400px;
+            }
+            .panel {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>幻化棋</h1>
+        <div class="subtitle">策略与变幻的卡通棋盘游戏</div>
+    </div>
+    
+    <div class="game-container">
+        <div class="left-panel">
+            <div class="panel">
+                <div class="panel-title">游戏状态</div>
+                <div class="score-board">
+                    <div class="score black-score">
+                        <div>黑棋得分</div>
+                        <div id="black-score" class="highlight">0</div>
+                        <div>目标: <span id="black-target-display">15</span>分</div>
+                    </div>
+                    <div class="score white-score">
+                        <div>白棋得分</div>
+                        <div id="white-score" class="highlight">0</div>
+                        <div>目标: <span id="white-target-display">15</span>分</div>
+                    </div>
+                </div>
+                <div class="score-setting">
+                    <div class="score-setting-title">获胜分数设置</div>
+                    <div class="score-inputs">
+                        <div class="score-input-group">
+                            <label for="black-target-input">黑棋目标</label>
+                            <input type="number" id="black-target-input" min="10" max="30" value="15">
+                        </div>
+                        <div class="score-input-group">
+                            <label for="white-target-input">白棋目标</label>
+                            <input type="number" id="white-target-input" min="10" max="30" value="15">
+                        </div>
+                    </div>
+                </div>
+                <div id="turn-indicator" class="player-turn black-turn">
+                    当前回合: 黑棋
+                </div>
+                <div class="game-info">
+                    <div id="game-message">黑棋先手！请点击棋盘放置棋子</div>
+                </div>
+                
+                <!-- 游戏模式选择 -->
+                <div class="game-mode-selector">
+                    <select id="game-mode">
+                        <option value="human">双人对战</option>
+                        <option value="ai">人机对战</option>
+                    </select>
+                    <div id="ai-difficulty" class="difficulty-selector">
+                        <div>选择难度:</div>
+                        <div class="difficulty-options">
+                            <button class="difficulty-btn active" data-difficulty="easy">简单</button>
+                            <button class="difficulty-btn" data-difficulty="medium">中等</button>
+                            <button class="difficulty-btn" data-difficulty="hard">困难</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="action-buttons">
+                    <button id="restart-btn" class="primary-btn">重新开始游戏</button>
+                    <button id="hint-btn" class="secondary-btn">显示可行位置</button>
+                    <button id="rules-btn" class="secondary-btn">查看游戏规则</button>
+                </div>
+                
+                <div class="sound-controls">
+                    <button id="music-btn" class="sound-btn secondary-btn">背景音乐: 开</button>
+                    <button id="sound-btn" class="sound-btn secondary-btn">音效: 开</button>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-title">消除选项</div>
+                <div id="elimination-section" style="display: none;">
+                    <p id="elimination-player-message">检测到连续矩形！请选择消除方式：</p>
+                    <div id="elimination-options" class="elimination-options">
+                        <!-- 消除选项将动态生成 -->
+                    </div>
+                    <button id="confirm-elimination" class="primary-btn" style="margin-top: 15px;">确认消除</button>
+                </div>
+                <div id="move-section" style="display: none;">
+                    <p>死局状态！请选择一个己方棋子和相邻的对方棋子交换：</p>
+                    <div id="move-instruction" class="game-info"></div>
+                    <button id="cancel-move" class="secondary-btn" style="margin-top: 15px;">取消移动</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="center-panel">
+            <div class="panel">
+                <div class="panel-title">游戏棋盘</div>
+                <div class="board" id="game-board">
+                    <!-- 棋盘格子将通过JS动态生成 -->
+                </div>
+                <div class="message-box" id="message-box">
+                    欢迎来到幻化棋！黑棋先手，请开始游戏。
+                </div>
+                <div class="controls">
+                    <button id="undo-btn" class="secondary-btn">撤销上一步</button>
+                    <button id="auto-btn" class="primary-btn">AI提示</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="right-panel">
+            <div class="panel">
+                <div class="panel-title">游戏规则</div>
+                <div class="rules-list">
+                    <div class="rule-item">
+                        <div class="rule-title">基本规则</div>
+                        <div class="rule-desc">黑棋先手。放置棋子时，若相邻四个方向都是空格，则生成对方棋子；若相邻四个方向不都是空格，空格生成对方棋子，已有棋子的格将棋子翻转颜色。</div>
+                    </div>
+                    <div class="rule-item">
+                        <div class="rule-title">获胜条件</div>
+                        <div class="rule-desc">同色棋子围成连续矩形即可得分，形成连续矩形时会消除并记1分，率先达到设定的分数时获胜！矩形分为实心矩形和空心矩形两种。</div>
+                    </div>
+                    <div class="rule-item">
+                        <div class="rule-title">棋子说明</div>
+                        <div class="rule-desc">
+                            空心矩形：四个同色棋子构成矩形的四个顶点，按顺时针连接形成四条边，每条边上都要充满同色棋子，矩形内部有没有棋子，有多少个棋子，有没有同色或异色的棋子都不做要求。（同色棋子围成一圈）<br>
+                            实心矩形：矩形内全部是同色棋子的矩形
+                        </div>
+                    </div>
+                    <div class="rule-item">
+                        <div class="rule-title">消除规则</div>
+                        <div class="rule-desc">谁得分就轮到谁放置，即：<br>
+                            黑下完，黑得分，继续黑<br>
+                            黑下完，白得分，轮到白<br>
+                            白下完，白得分，继续白<br>
+                            白下完，黑得分，轮到黑<br>
+                            黑下完，有白有黑，先消白再消黑，继续黑<br>
+                            白下完，有白有黑，先消黑再消白，继续白</div>
+                    </div>
+                    <div class="rule-item">
+                        <div class="rule-title">死局规则</div>
+                        <div class="rule-desc">棋盘满且无矩形可消时，可选择己方棋子与相邻对方棋子交换。交换后变换对方棋子相邻的三个棋子颜色。若无连续矩形可消除继续上述操作，直到有连续矩形可消除为止。</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-title">游戏记录</div>
+                <div id="game-log" style="max-height: 200px; overflow-y: auto;">
+                    <p>游戏开始！黑棋先手。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>幻化棋在线游戏 | 设计: 卡通风格</p>
+    </footer>
+    
+    <!-- 音频元素 -->
+    <audio id="place-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-unlock-game-notification-253.mp3" preload="auto"></audio>
+    <audio id="flip-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-plastic-bubble-click-1124.mp3" preload="auto"></audio>
+    <audio id="eliminate-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-2015.mp3" preload="auto"></audio>
+    <audio id="win-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-2015.mp3" preload="auto"></audio>
+    <audio id="bg-music" loop src="https://assets.mixkit.co/music/preview/mixkit-game-show-suspense-waiting-667.mp3" preload="auto"></audio>
+    
+    <script>
+        // 游戏状态变量
+        let board = Array(5).fill().map(() => Array(5).fill(null));
+        let currentPlayer = 'black'; // 'black' 或 'white'
+        let scores = { black: 0, white: 0 };
+        let targetScores = { black: 15, white: 15 }; // 目标分数
+        let gameActive = true;
+        let moveHistory = [];
+        let eliminationOptions = [];
+        let selectedElimination = null;
+        let isDeadlockMode = false;
+        let firstPieceSelected = null;
+        let possibleMoves = [];
+        let isEliminationPhase = false; // 标记是否处于消除阶段
+        let eliminationPlayer = null; // 当前消除阶段的玩家
+        
+        // AI相关变量
+        let aiMode = false; // 是否开启人机对战
+        let aiDifficulty = 'easy'; // AI难度：easy, medium, hard
+        let isAITurn = false; // 标记当前是否是AI回合
+        
+        // 音效控制
+        let soundEnabled = true;
+        let musicEnabled = true;
+        
+        // 初始化游戏
+        function initGame() {
+            // 读取目标分数设置
+            const blackTargetInput = document.getElementById('black-target-input');
+            const whiteTargetInput = document.getElementById('white-target-input');
+            
+            // 验证输入范围
+            let blackTarget = parseInt(blackTargetInput.value);
+            let whiteTarget = parseInt(whiteTargetInput.value);
+            if (blackTarget < 10) blackTarget = 10;
+            if (blackTarget > 30) blackTarget = 30;
+            if (whiteTarget < 10) whiteTarget = 10;
+            if (whiteTarget > 30) whiteTarget = 30;
+            
+            // 更新输入框显示
+            blackTargetInput.value = blackTarget;
+            whiteTargetInput.value = whiteTarget;
+            
+            // 保存目标分数
+            targetScores.black = blackTarget;
+            targetScores.white = whiteTarget;
+            
+            // 更新显示
+            document.getElementById('black-target-display').textContent = blackTarget;
+            document.getElementById('white-target-display').textContent = whiteTarget;
+            
+            // 清空棋盘
+            board = Array(5).fill().map(() => Array(5).fill(null));
+            currentPlayer = 'black';
+            scores = { black: 0, white: 0 };
+            gameActive = true;
+            moveHistory = [];
+            eliminationOptions = [];
+            selectedElimination = null;
+            isDeadlockMode = false;
+            firstPieceSelected = null;
+            possibleMoves = [];
+            isEliminationPhase = false;
+            eliminationPlayer = null;
+            isAITurn = false;
+            
+            // 更新UI
+            updateScoreDisplay();
+            updateTurnDisplay();
+            updateBoardDisplay();
+            updateGameMessage("游戏开始！黑棋先手。");
+            updateGameLog("游戏开始！黑棋先手。");
+            
+            // 隐藏消除和移动选项
+            document.getElementById('elimination-section').style.display = 'none';
+            document.getElementById('move-section').style.display = 'none';
+            
+            // 计算初始可行位置
+            calculatePossibleMoves();
+            
+            // 播放背景音乐
+            if (musicEnabled) {
+                const bgMusic = document.getElementById('bg-music');
+                bgMusic.volume = 0.5;
+                bgMusic.play().catch(e => console.log("自动播放被阻止，请点击页面后播放"));
+            }
+            
+            // 如果是AI模式且AI先手（白棋），则触发AI下棋
+            if (aiMode && currentPlayer === 'white') {
+                setTimeout(() => {
+                    isAITurn = true;
+                    updateGameMessage("AI正在思考...");
+                    setTimeout(() => {
+                        makeAIMove();
+                    }, 300);
+                }, 500);
+            }
+        }
+        
+        // 更新分数显示
+        function updateScoreDisplay() {
+            document.getElementById('black-score').textContent = scores.black;
+            document.getElementById('white-score').textContent = scores.white;
+        }
+        
+        // 更新回合显示
+        function updateTurnDisplay() {
+            const turnIndicator = document.getElementById('turn-indicator');
+            if (currentPlayer === 'black') {
+                turnIndicator.textContent = "当前回合: 黑棋";
+                turnIndicator.className = "player-turn black-turn";
+            } else {
+                turnIndicator.textContent = "当前回合: 白棋";
+                turnIndicator.className = "player-turn white-turn";
+            }
+        }
+        
+        // 更新游戏消息
+        function updateGameMessage(message) {
+            document.getElementById('game-message').textContent = message;
+            document.getElementById('message-box').textContent = message;
+        }
+        
+        // 更新游戏记录
+        function updateGameLog(message) {
+            const gameLog = document.getElementById('game-log');
+            const newEntry = document.createElement('p');
+            newEntry.textContent = `[${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}] ${message}`;
+            gameLog.appendChild(newEntry);
+            gameLog.scrollTop = gameLog.scrollHeight;
+        }
+        
+        // 创建棋盘
+        function createBoard() {
+            const boardElement = document.getElementById('game-board');
+            boardElement.innerHTML = '';
+            
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < 5; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    
+                    // 添加棋子（如果有）
+                    if (board[row][col]) {
+                        const piece = document.createElement('div');
+                        piece.className = `piece ${board[row][col]}-piece`;
+                        cell.appendChild(piece);
+                    }
+                    
+                    // 点击事件
+                    cell.addEventListener('click', () => handleCellClick(row, col));
+                    boardElement.appendChild(cell);
+                }
+            }
+            
+            // 高亮可行位置
+            highlightPossibleMoves();
+        }
+        
+        // 更新棋盘显示
+        function updateBoardDisplay() {
+            const cells = document.querySelectorAll('.cell');
+            cells.forEach(cell => {
+                const row = parseInt(cell.dataset.row);
+                const col = parseInt(cell.dataset.col);
+                
+                // 清空单元格
+                cell.innerHTML = '';
+                
+                // 如果有棋子，添加棋子
+                if (board[row][col]) {
+                    const piece = document.createElement('div');
+                    piece.className = `piece ${board[row][col]}-piece`;
+                    cell.appendChild(piece);
+                    
+                    // 如果是选中的棋子，添加选中效果
+                    if (firstPieceSelected && firstPieceSelected.row === row && firstPieceSelected.col === col) {
+                        cell.style.boxShadow = '0 0 0 3px #ff6b9d inset';
+                    } else {
+                        cell.style.boxShadow = '';
+                    }
+                } else {
+                    cell.style.boxShadow = '';
+                }
+            });
+            
+            // 高亮可行位置
+            highlightPossibleMoves();
+        }
+        
+        // 计算可行位置
+        function calculatePossibleMoves() {
+            possibleMoves = [];
+            
+            if (isDeadlockMode) {
+                // 死局模式下，所有己方棋子都是可行位置
+                for (let row = 0; row < 5; row++) {
+                    for (let col = 0; col < 5; col++) {
+                        if (board[row][col] === currentPlayer) {
+                            possibleMoves.push({row, col});
+                        }
+                    }
+                }
+            } else if (isEliminationPhase) {
+                // 消除阶段，没有可行位置（只能操作消除界面）
+                possibleMoves = [];
+            } else {
+                // 正常模式下，所有空位都是可行位置
+                for (let row = 0; row < 5; row++) {
+                    for (let col = 0; col < 5; col++) {
+                        if (!board[row][col]) {
+                            possibleMoves.push({row, col});
+                        }
+                    }
+                }
+            }
+        }
+        
+        // 高亮可行位置
+        function highlightPossibleMoves() {
+            const cells = document.querySelectorAll('.cell');
+            cells.forEach(cell => {
+                const row = parseInt(cell.dataset.row);
+                const col = parseInt(cell.dataset.col);
+                
+                // 检查是否为可行位置
+                const isPossible = possibleMoves.some(move => move.row === row && move.col === col);
+                if (isPossible) {
+                    cell.classList.add('possible-move');
+                } else {
+                    cell.classList.remove('possible-move');
+                }
+            });
+        }
+        
+        // 处理单元格点击
+        function handleCellClick(row, col) {
+            if (!gameActive) return;
+            
+            // 如果是AI回合，不响应玩家点击
+            if (aiMode && currentPlayer === 'white' && !isEliminationPhase && !isDeadlockMode) {
+                updateGameMessage("现在是AI的回合，请等待...");
+                playSound('flip-sound');
+                return;
+            }
+            
+            // 如果处于消除阶段，只能操作消除界面
+            if (isEliminationPhase && !isDeadlockMode) {
+                playSound('flip-sound');
+                updateGameMessage("请先完成消除操作！");
+                return;
+            }
+            
+            // 死局模式下特殊处理：如果已经选择了一个棋子，再次点击同一棋子则取消选择
+            if (isDeadlockMode && firstPieceSelected && 
+                firstPieceSelected.row === row && firstPieceSelected.col === col) {
+                // 取消选择
+                firstPieceSelected = null;
+                updateGameMessage("已取消选择，请重新选择己方棋子");
+                document.getElementById('move-instruction').textContent = `请先选择一个${currentPlayer === 'black' ? '黑' : '白'}色棋子`;
+                // 重新计算可行位置（所有己方棋子）
+                calculatePossibleMoves();
+                updateBoardDisplay();
+                return;
+            }
+            
+            // 检查是否为可行位置
+            const isPossibleMove = possibleMoves.some(move => move.row === row && move.col === col);
+            if (!isPossibleMove) {
+                playSound('flip-sound');
+                updateGameMessage("不能在此处放置棋子！");
+                return;
+            }
+            
+            if (isDeadlockMode) {
+                // 死局模式：选择棋子进行交换
+                handleDeadlockMove(row, col);
+            } else {
+                // 正常模式：放置棋子
+                placePiece(row, col);
+            }
+        }
+        
+        // 放置棋子
+        function placePiece(row, col) {
+            // 保存当前状态到历史记录
+            saveStateToHistory();
+            
+            // 放置棋子
+            board[row][col] = currentPlayer;
+            
+            // 播放放置音效
+            playSound('place-sound');
+            
+            // 更新游戏记录
+            updateGameLog(`${currentPlayer === 'black' ? '黑棋' : '白棋'}在(${row+1}, ${col+1})放置棋子`);
+            
+            // 处理相邻格子
+            processAdjacentCells(row, col);
+            
+            // 检查是否有连续矩形
+            const rectangles = checkAllRectangles();
+            
+            // 根据第五次修改规则：如果产生对方的矩形，由对方消除；如果产生己方矩形，由己方消除
+            let nextEliminationPlayer = null;
+            
+            // 优先检查对方是否有矩形
+            const opponent = currentPlayer === 'black' ? 'white' : 'black';
+            const opponentRectangles = rectangles.filter(r => r.color === opponent);
+            const currentRectangles = rectangles.filter(r => r.color === currentPlayer);
+            
+            if (opponentRectangles.length > 0) {
+                // 有对方的矩形，由对方消除
+                nextEliminationPlayer = opponent;
+                eliminationOptions = opponentRectangles;
+                updateGameLog(`产生${opponent === 'black' ? '黑' : '白'}色矩形，由${opponent === 'black' ? '黑' : '白'}方消除`);
+            } else if (currentRectangles.length > 0) {
+                // 没有对方的矩形，但有己方的矩形，由己方消除
+                nextEliminationPlayer = currentPlayer;
+                eliminationOptions = currentRectangles;
+                updateGameLog(`产生${currentPlayer === 'black' ? '黑' : '白'}色矩形，由${currentPlayer === 'black' ? '黑' : '白'}方消除`);
+            }
+            
+            if (eliminationOptions.length > 0) {
+                // 进入消除阶段
+                isEliminationPhase = true;
+                eliminationPlayer = nextEliminationPlayer;
+                
+                // 显示消除选项
+                showEliminationOptions();
+                
+                // 如果是AI模式且轮到AI消除，则自动选择
+                if (aiMode && eliminationPlayer === 'white') {
+                    setTimeout(() => {
+                        selectAIElimination();
+                    }, 800);
+                }
+            } else {
+                // 没有矩形需要消除，切换到下一个玩家
+                isEliminationPhase = false;
+                eliminationPlayer = null;
+                
+                // 检查游戏是否结束
+                checkGameEnd();
+                if (gameActive) {
+                    // 根据新规则：谁得分就轮到谁放置
+                    // 由于当前没有得分，所以切换到对方玩家
+                    switchPlayer();
+                    calculatePossibleMoves();
+                    
+                    // 检查是否为死局
+                    checkDeadlock();
+                }
+            }
+            
+            updateBoardDisplay();
+            
+            // 如果是AI模式且轮到AI下棋，则触发AI下棋
+            if (aiMode && gameActive && currentPlayer === 'white' && !isEliminationPhase && !isDeadlockMode) {
+                setTimeout(() => {
+                    isAITurn = true;
+                    updateGameMessage("AI正在思考...");
+                    setTimeout(() => {
+                        makeAIMove();
+                    }, 300);
+                }, 500);
+            }
+        }
+        
+        // 处理相邻格子
+        function processAdjacentCells(row, col) {
+            const directions = [
+                {dr: -1, dc: 0}, // 上
+                {dr: 1, dc: 0},  // 下
+                {dr: 0, dc: -1}, // 左
+                {dr: 0, dc: 1}   // 右
+            ];
+            
+            let allEmpty = true;
+            const adjacentCells = [];
+            
+            // 检查相邻单元格是否都为空
+            for (const dir of directions) {
+                const newRow = row + dir.dr;
+                const newCol = col + dir.dc;
+                if (newRow >= 0 && newRow < 5 && newCol >= 0 && newCol < 5) {
+                    if (board[newRow][newCol] !== null) {
+                        allEmpty = false;
+                    }
+                    adjacentCells.push({row: newRow, col: newCol});
+                }
+            }
+            
+            // 根据规则处理相邻单元格
+            for (const cell of adjacentCells) {
+                if (board[cell.row][cell.col] === null) {
+                    // 空格生成对方棋子
+                    board[cell.row][cell.col] = currentPlayer === 'black' ? 'white' : 'black';
+                } else {
+                    // 已有棋子翻转颜色
+                    board[cell.row][cell.col] = board[cell.row][cell.col] === 'black' ? 'white' : 'black';
+                    playSound('flip-sound');
+                }
+            }
+            
+            // 如果相邻单元格都为空，则额外生成对方棋子（上面已经处理了）
+            if (allEmpty) {
+                updateGameLog("相邻格都是空格，生成对方棋子");
+            }
+        }
+        
+        // 检查所有矩形（包括黑色和白色）
+        function checkAllRectangles() {
+            const allRectangles = [];
+            
+            // 检查所有可能的实心矩形
+            allRectangles.push(...checkSolidRectangles());
+            
+            // 检查所有可能的空心矩形
+            allRectangles.push(...checkHollowRectangles());
+            
+            return allRectangles;
+        }
+        
+        // 检查实心矩形
+        function checkSolidRectangles() {
+            const solidRectangles = [];
+            
+            // 遍历所有可能的矩形大小和位置
+            for (let top = 0; top < 5; top++) {
+                for (let left = 0; left < 5; left++) {
+                    for (let bottom = top + 1; bottom < 5; bottom++) {
+                        for (let right = left + 1; right < 5; right++) {
+                            // 计算矩形尺寸
+                            const height = bottom - top + 1;
+                            const width = right - left + 1;
+                            
+                            // 矩形至少2x2
+                            if (height >= 2 && width >= 2) {
+                                // 检查矩形颜色
+                                const color = board[top][left];
+                                if (!color) continue;
+                                
+                                let isSolid = true;
+                                const cells = [];
+                                
+                                // 检查矩形内所有格子是否都是同色
+                                for (let r = top; r <= bottom; r++) {
+                                    for (let c = left; c <= right; c++) {
+                                        if (board[r][c] !== color) {
+                                            isSolid = false;
+                                            break;
+                                        }
+                                        cells.push({row: r, col: c});
+                                    }
+                                    if (!isSolid) break;
+                                }
+                                
+                                if (isSolid) {
+                                    // 添加完整消除选项
+                                    solidRectangles.push({
+                                        type: 'solid',
+                                        color: color,
+                                        top: top,
+                                        left: left,
+                                        bottom: bottom,
+                                        right: right,
+                                        cells: [...cells],
+                                        description: `消除${height}x${width}实心矩形`,
+                                        isSubRectangle: false
+                                    });
+                                    
+                                    // 添加子矩形消除选项（仅对实心矩形）
+                                    // 生成所有可能的子矩形（至少2x2）
+                                    for (let subTop = top; subTop <= bottom - 1; subTop++) {
+                                        for (let subLeft = left; subLeft <= right - 1; subLeft++) {
+                                            for (let subBottom = subTop + 1; subBottom <= bottom; subBottom++) {
+                                                for (let subRight = subLeft + 1; subRight <= right; subRight++) {
+                                                    const subHeight = subBottom - subTop + 1;
+                                                    const subWidth = subRight - subLeft + 1;
+                                                    
+                                                    // 子矩形至少2x2
+                                                    if (subHeight >= 2 && subWidth >= 2) {
+                                                        const subCells = [];
+                                                        for (let r = subTop; r <= subBottom; r++) {
+                                                            for (let c = subLeft; c <= subRight; c++) {
+                                                                subCells.push({row: r, col: c});
+                                                            }
+                                                        }
+                                                        
+                                                        // 标记为子矩形
+                                                        solidRectangles.push({
+                                                            type: 'solid',
+                                                            color: color,
+                                                            top: subTop,
+                                                            left: subLeft,
+                                                            bottom: subBottom,
+                                                            right: subRight,
+                                                            cells: subCells,
+                                                            description: `消除${subHeight}x${subWidth}子矩形`,
+                                                            isSubRectangle: true
+                                                        });
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            return solidRectangles;
+        }
+        
+        // 检查空心矩形（根据第五次修改，内部可以有任意棋子）
+        function checkHollowRectangles() {
+            const hollowRectangles = [];
+            
+            // 遍历所有可能的矩形大小和位置
+            for (let top = 0; top < 5; top++) {
+                for (let left = 0; left < 5; left++) {
+                    for (let bottom = top + 2; bottom < 5; bottom++) {
+                        for (let right = left + 2; right < 5; right++) {
+                            // 空心矩形至少3x3（因为需要内部空间）
+                            const height = bottom - top + 1;
+                            const width = right - left + 1;
+                            
+                            if (height >= 3 && width >= 3) {
+                                // 检查矩形颜色（四个顶点）
+                                const color = board[top][left];
+                                if (!color) continue;
+                                
+                                // 检查四个顶点是否同色
+                                if (board[top][right] !== color ||
+                                    board[bottom][left] !== color ||
+                                    board[bottom][right] !== color) {
+                                    continue;
+                                }
+                                
+                                // 检查四条边是否充满同色棋子
+                                let edgesFull = true;
+                                const edgeCells = [];
+                                
+                                // 上边
+                                for (let c = left; c <= right; c++) {
+                                    if (board[top][c] !== color) {
+                                        edgesFull = false;
+                                        break;
+                                    }
+                                    edgeCells.push({row: top, col: c});
+                                }
+                                if (!edgesFull) continue;
+                                
+                                // 下边
+                                for (let c = left; c <= right; c++) {
+                                    if (board[bottom][c] !== color) {
+                                        edgesFull = false;
+                                        break;
+                                    }
+                                    edgeCells.push({row: bottom, col: c});
+                                }
+                                if (!edgesFull) continue;
+                                
+                                // 左边（排除已包含的顶点）
+                                for (let r = top + 1; r < bottom; r++) {
+                                    if (board[r][left] !== color) {
+                                        edgesFull = false;
+                                        break;
+                                    }
+                                    edgeCells.push({row: r, col: left});
+                                }
+                                if (!edgesFull) continue;
+                                
+                                // 右边（排除已包含的顶点）
+                                for (let r = top + 1; r < bottom; r++) {
+                                    if (board[r][right] !== color) {
+                                        edgesFull = false;
+                                        break;
+                                    }
+                                    edgeCells.push({row: r, col: right});
+                                }
+                                
+                                // 根据第五次修改，内部可以有任意棋子，不再检查内部
+                                if (edgesFull) {
+                                    // 去重，避免顶点被重复添加（虽然不影响消除，但为了逻辑清晰）
+                                    const uniqueCells = [];
+                                    const cellMap = {};
+                                    for (const cell of edgeCells) {
+                                        const key = `${cell.row},${cell.col}`;
+                                        if (!cellMap[key]) {
+                                            cellMap[key] = true;
+                                            uniqueCells.push(cell);
+                                        }
+                                    }
+                                    
+                                    // 添加空心矩形消除选项（只能消除整个空心矩形）
+                                    hollowRectangles.push({
+                                        type: 'hollow',
+                                        color: color,
+                                        top: top,
+                                        left: left,
+                                        bottom: bottom,
+                                        right: right,
+                                        cells: uniqueCells,
+                                        description: `消除${height}x${width}空心矩形`,
+                                        isSubRectangle: false
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            
+            return hollowRectangles;
+        }
+        
+        // 显示消除选项
+        function showEliminationOptions() {
+            const eliminationSection = document.getElementById('elimination-section');
+            const optionsContainer = document.getElementById('elimination-options');
+            const playerMessage = document.getElementById('elimination-player-message');
+            
+            eliminationSection.style.display = 'block';
+            optionsContainer.innerHTML = '';
+            
+            // 设置消除玩家消息
+            playerMessage.textContent = `${eliminationPlayer === 'black' ? '黑棋' : '白棋'}请选择消除方式：`;
+            
+            // 过滤掉子矩形选项
+            const filteredOptions = eliminationOptions.filter(option => !option.isSubRectangle);
+            
+            // 如果没有选项，则直接执行消除
+            if (filteredOptions.length === 0 && eliminationOptions.length > 0) {
+                // 选择第一个选项
+                selectedElimination = eliminationOptions[0];
+                performElimination();
+                return;
+            }
+            
+            filteredOptions.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = 'elimination-btn secondary-btn';
+                
+                // 添加矩形类型标识
+                const typeSpan = document.createElement('span');
+                typeSpan.textContent = option.type === 'solid' ? '[实心]' : '[空心]';
+                typeSpan.className = `rect-type ${option.type === 'solid' ? 'solid-rect' : 'hollow-rect'}`;
+                
+                button.textContent = option.description || `选项 ${index + 1}`;
+                button.appendChild(typeSpan);
+                button.dataset.index = index;
+                
+                button.addEventListener('click', () => {
+                    // 移除之前的选择
+                    document.querySelectorAll('.elimination-btn').forEach(btn => {
+                        btn.classList.remove('selected');
+                    });
+                    
+                    // 选择当前选项
+                    button.classList.add('selected');
+                    selectedElimination = option;
+                    
+                    // 高亮显示将被消除的棋子
+                    highlightEliminationCells(option.cells);
+                });
+                
+                optionsContainer.appendChild(button);
+            });
+            
+            // 默认选择第一个选项
+            if (filteredOptions.length > 0) {
+                optionsContainer.firstChild.click();
+            }
+        }
+        
+        // 高亮显示将被消除的棋子
+        function highlightEliminationCells(cells) {
+            const boardCells = document.querySelectorAll('.cell');
+            boardCells.forEach(cell => {
+                const row = parseInt(cell.dataset.row);
+                const col = parseInt(cell.dataset.col);
+                
+                const isEliminated = cells.some(c => c.row === row && c.col === col);
+                if (isEliminated) {
+                    cell.style.boxShadow = '0 0 0 3px #ff0000 inset';
+                } else {
+                    // 保持原有的选中效果
+                    if (firstPieceSelected && firstPieceSelected.row === row && firstPieceSelected.col === col) {
+                        cell.style.boxShadow = '0 0 0 3px #ff6b9d inset';
+                    } else {
+                        cell.style.boxShadow = '';
+                    }
+                }
+            });
+        }
+        
+        // 执行消除
+        function performElimination() {
+            if (!selectedElimination) return;
+            
+            // 播放消除音效
+            playSound('eliminate-sound');
+            
+            // 从棋盘中移除棋子
+            for (const cell of selectedElimination.cells) {
+                board[cell.row][cell.col] = null;
+            }
+            
+            // 增加分数
+            scores[selectedElimination.color]++;
+            
+            // 更新游戏记录
+            updateGameLog(`${selectedElimination.color === 'black' ? '黑棋' : '白棋'}消除${selectedElimination.type === 'solid' ? '实心' : '空心'}矩形，得1分`);
+            
+            // 隐藏消除选项
+            document.getElementById('elimination-section').style.display = 'none';
+            
+            // 更新显示
+            updateScoreDisplay();
+            updateBoardDisplay();
+            
+            // 检查游戏是否结束
+            checkGameEnd();
+            if (gameActive) {
+                // 消除后继续检查是否还有矩形（只检查当前消除玩家颜色的矩形）
+                const remainingRectangles = checkAllRectangles();
+                const remainingSameColor = remainingRectangles.filter(r => r.color === eliminationPlayer);
+                
+                if (remainingSameColor.length > 0) {
+                    // 还有当前玩家颜色的矩形，继续消除
+                    eliminationOptions = remainingSameColor;
+                    
+                    // 如果是AI模式且轮到AI消除，则自动选择（不延迟，直接继续）
+                    if (aiMode && eliminationPlayer === 'white') {
+                        setTimeout(() => {
+                            showEliminationOptions();
+                            setTimeout(() => {
+                                selectAIElimination();
+                            }, 100); // 缩短延迟，让AI消除更流畅
+                        }, 100);
+                    } else {
+                        showEliminationOptions();
+                        updateGameMessage(`${eliminationPlayer === 'black' ? '黑棋' : '白棋'}还有连续矩形，请继续消除！`);
+                    }
+                } else {
+                    // 没有当前玩家颜色的矩形了，检查对方是否有矩形
+                    const opponent = eliminationPlayer === 'black' ? 'white' : 'black';
+                    const remainingOpponent = remainingRectangles.filter(r => r.color === opponent);
+                    
+                    if (remainingOpponent.length > 0) {
+                        // 对方有矩形，切换到对方消除
+                        eliminationPlayer = opponent;
+                        eliminationOptions = remainingOpponent;
+                        
+                        // 如果是AI模式且轮到AI消除，则自动选择
+                        if (aiMode && eliminationPlayer === 'white') {
+                            setTimeout(() => {
+                                showEliminationOptions();
+                                setTimeout(() => {
+                                    selectAIElimination();
+                                }, 100);
+                            }, 100);
+                        } else {
+                            showEliminationOptions();
+                            updateGameMessage(`${opponent === 'black' ? '黑棋' : '白棋'}有连续矩形，请消除！`);
+                            updateGameLog(`切换到${opponent === 'black' ? '黑' : '白'}方消除矩形`);
+                        }
+                    } else {
+                        // 没有矩形了，退出消除阶段
+                        isEliminationPhase = false;
+                        
+                        // 根据新规则：谁得分就轮到谁放置
+                        currentPlayer = eliminationPlayer;
+                        eliminationPlayer = null;
+                        calculatePossibleMoves();
+                        updateTurnDisplay();
+                        updateGameMessage(`${currentPlayer === 'black' ? '黑棋' : '白棋'}的回合（消除后继续放置）`);
+                        
+                        // 检查是否为死局
+                        checkDeadlock();
+                        
+                        // 如果是AI模式且轮到AI下棋，则触发AI下棋
+                        if (aiMode && gameActive && currentPlayer === 'white' && !isEliminationPhase && !isDeadlockMode) {
+                            setTimeout(() => {
+                                isAITurn = true;
+                                updateGameMessage("AI正在思考...");
+                                setTimeout(() => {
+                                    makeAIMove();
+                                }, 300);
+                            }, 500);
+                        }
+                    }
+                }
+            }
+            
+            // 重置选择
+            selectedElimination = null;
+            eliminationOptions = [];
+        }
+        
+        // 检查死局（根据第五次修改，有连续矩形优先消去连续矩形）
+        function checkDeadlock() {
+            // 先检查是否有矩形
+            const rectangles = checkAllRectangles();
+            if (rectangles.length > 0) {
+                // 有矩形，进入消除阶段
+                isEliminationPhase = true;
+                
+                // 确定消除玩家：优先对方矩形，然后己方矩形
+                const opponent = currentPlayer === 'black' ? 'white' : 'black';
+                const opponentRectangles = rectangles.filter(r => r.color === opponent);
+                const currentRectangles = rectangles.filter(r => r.color === currentPlayer);
+                
+                if (opponentRectangles.length > 0) {
+                    eliminationPlayer = opponent;
+                    eliminationOptions = opponentRectangles;
+                } else {
+                    eliminationPlayer = currentPlayer;
+                    eliminationOptions = currentRectangles;
+                }
+                
+                showEliminationOptions();
+                updateGameMessage("检测到连续矩形，优先消除！");
+                
+                // 如果是AI模式且轮到AI消除，则自动选择
+                if (aiMode && eliminationPlayer === 'white') {
+                    setTimeout(() => {
+                        selectAIElimination();
+                    }, 800);
+                }
+                return;
+            }
+            
+            // 检查棋盘是否已满
+            let boardFull = true;
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < 5; col++) {
+                    if (!board[row][col]) {
+                        boardFull = false;
+                        break;
+                    }
+                }
+                if (!boardFull) break;
+            }
+            
+            // 如果棋盘已满且没有消除选项，则进入死局模式
+            if (boardFull && !isEliminationPhase) {
+                isDeadlockMode = true;
+                updateGameMessage("死局！请选择一个己方棋子与相邻的对方棋子交换");
+                updateGameLog("进入死局模式，可以移动棋子");
+                
+                // 显示移动选项
+                document.getElementById('move-section').style.display = 'block';
+                document.getElementById('move-instruction').textContent = `请先选择一个${currentPlayer === 'black' ? '黑' : '白'}色棋子`;
+                
+                calculatePossibleMoves();
+                updateBoardDisplay();
+                
+                // 如果是AI模式且轮到AI下棋，则AI自动处理死局
+                if (aiMode && currentPlayer === 'white') {
+                    setTimeout(() => {
+                        handleAIDeadlock();
+                    }, 800);
+                }
+            }
+        }
+        
+        // 处理死局移动
+        function handleDeadlockMove(row, col) {
+            if (!firstPieceSelected) {
+                // 选择第一个棋子（必须是己方棋子）
+                if (board[row][col] === currentPlayer) {
+                    firstPieceSelected = {row, col};
+                    updateGameMessage(`已选择棋子(${row+1}, ${col+1})，请选择相邻的对方棋子`);
+                    document.getElementById('move-instruction').textContent = `已选择棋子(${row+1}, ${col+1})，请选择相邻的对方棋子`;
+                    
+                    // 计算相邻的对方棋子
+                    possibleMoves = [];
+                    const directions = [
+                        {dr: -1, dc: 0}, {dr: 1, dc: 0},
+                        {dr: 0, dc: -1}, {dr: 0, dc: 1}
+                    ];
+                    
+                    for (const dir of directions) {
+                        const newRow = row + dir.dr;
+                        const newCol = col + dir.dc;
+                        if (newRow >= 0 && newRow < 5 && newCol >= 0 && newCol < 5) {
+                            if (board[newRow][newCol] && board[newRow][newCol] !== currentPlayer) {
+                                possibleMoves.push({row: newRow, col: newCol});
+                            }
+                        }
+                    }
+                    
+                    updateBoardDisplay();
+                } else {
+                    updateGameMessage("请选择己方棋子！");
+                    playSound('flip-sound');
+                }
+            } else {
+                // 注意：这里不再需要判断是否点击同一棋子取消选择，因为已经在handleCellClick中处理了
+                // 选择第二个棋子（必须是相邻的对方棋子）
+                const isAdjacent = Math.abs(row - firstPieceSelected.row) + Math.abs(col - firstPieceSelected.col) === 1;
+                const isOpponent = board[row][col] && board[row][col] !== currentPlayer;
+                
+                if (isAdjacent && isOpponent) {
+                    // 执行交换
+                    performDeadlockSwap(firstPieceSelected.row, firstPieceSelected.col, row, col);
+                } else {
+                    updateGameMessage("请选择相邻的对方棋子！");
+                    playSound('flip-sound');
+                }
+            }
+        }
+        
+        // 执行死局交换
+        function performDeadlockSwap(row1, col1, row2, col2) {
+            // 保存状态到历史记录
+            saveStateToHistory();
+            
+            // 交换棋子
+            const temp = board[row1][col1];
+            board[row1][col1] = board[row2][col2];
+            board[row2][col2] = temp;
+            
+            // 播放音效
+            playSound('place-sound');
+            
+            // 更新游戏记录
+            updateGameLog(`${currentPlayer === 'black' ? '黑棋' : '白棋'}交换(${row1+1}, ${col1+1})和(${row2+1}, ${col2+1})的棋子`);
+            
+            // 变换原对方棋子相邻的三个棋子颜色
+            const directions = [
+                {dr: -1, dc: 0}, {dr: 1, dc: 0},
+                {dr: 0, dc: -1}, {dr: 0, dc: 1}
+            ];
+            
+            let transformedCount = 0;
+            for (const dir of directions) {
+                const newRow = row2 + dir.dr;
+                const newCol = row2 + dir.dc;
+                if (newRow >= 0 && newRow < 5 && newCol >= 0 && newCol < 5) {
+                    if (board[newRow][newCol]) {
+                        board[newRow][newCol] = board[newRow][newCol] === 'black' ? 'white' : 'black';
+                        transformedCount++;
+                        playSound('flip-sound');
+                    }
+                }
+            }
+            
+            updateGameLog(`变换了${transformedCount}个相邻棋子的颜色`);
+            
+            // 重置选择
+            firstPieceSelected = null;
+            
+            // 先检查是否有矩形（根据第五次修改，有连续矩形优先消去连续矩形）
+            const rectangles = checkAllRectangles();
+            if (rectangles.length > 0) {
+                // 有矩形，退出死局模式，进入消除阶段
+                isDeadlockMode = false;
+                isEliminationPhase = true;
+                document.getElementById('move-section').style.display = 'none';
+                
+                // 确定消除玩家：优先对方矩形，然后己方矩形
+                const opponent = currentPlayer === 'black' ? 'white' : 'black';
+                const opponentRectangles = rectangles.filter(r => r.color === opponent);
+                const currentRectangles = rectangles.filter(r => r.color === currentPlayer);
+                
+                if (opponentRectangles.length > 0) {
+                    eliminationPlayer = opponent;
+                    eliminationOptions = opponentRectangles;
+                } else {
+                    eliminationPlayer = currentPlayer;
+                    eliminationOptions = currentRectangles;
+                }
+                
+                // 显示消除选项
+                showEliminationOptions();
+                updateGameMessage("交换后产生连续矩形！请选择消除方式");
+                
+                // 如果是AI模式且轮到AI消除，则自动选择
+                if (aiMode && eliminationPlayer === 'white') {
+                    setTimeout(() => {
+                        selectAIElimination();
+                    }, 800);
+                }
+            } else {
+                // 没有矩形，检查是否还是死局
+                isEliminationPhase = false;
+                
+                // 检查棋盘是否已满
+                let boardFull = true;
+                for (let row = 0; row < 5; row++) {
+                    for (let col = 0; col < 5; col++) {
+                        if (!board[row][col]) {
+                            boardFull = false;
+                            break;
+                        }
+                    }
+                    if (!boardFull) break;
+                }
+                
+                if (boardFull) {
+                    // 棋盘仍然满的，保持死局模式
+                    updateGameMessage("仍然是死局！请继续交换棋子");
+                    document.getElementById('move-instruction').textContent = `请先选择一个${currentPlayer === 'black' ? '黑' : '白'}色棋子`;
+                    calculatePossibleMoves();
+                    
+                    // 如果是AI模式且轮到AI下棋，则AI自动处理死局
+                    if (aiMode && currentPlayer === 'white') {
+                        setTimeout(() => {
+                            handleAIDeadlock();
+                        }, 800);
+                    }
+                } else {
+                    // 棋盘有空位了，退出死局模式
+                    isDeadlockMode = false;
+                    document.getElementById('move-section').style.display = 'none';
+                    
+                    // 切换到下一个玩家（根据规则，交换后由当前玩家继续）
+                    switchPlayer();
+                    calculatePossibleMoves();
+                    
+                    // 检查游戏是否结束
+                    checkGameEnd();
+                    
+                    // 如果是AI模式且轮到AI下棋，则触发AI下棋
+                    if (aiMode && gameActive && currentPlayer === 'white' && !isEliminationPhase && !isDeadlockMode) {
+                        setTimeout(() => {
+                            isAITurn = true;
+                            updateGameMessage("AI正在思考...");
+                            setTimeout(() => {
+                                makeAIMove();
+                            }, 300);
+                        }, 500);
+                    }
+                }
+            }
+            
+            updateBoardDisplay();
+        }
+        
+        // 切换玩家
+        function switchPlayer() {
+            currentPlayer = currentPlayer === 'black' ? 'white' : 'black';
+            updateTurnDisplay();
+            updateGameMessage(`${currentPlayer === 'black' ? '黑棋' : '白棋'}的回合`);
+        }
+        
+        // 检查游戏是否结束
+        function checkGameEnd() {
+            if (scores.black >= targetScores.black) {
+                gameActive = false;
+                updateGameMessage("游戏结束！黑棋获胜！");
+                updateGameLog("游戏结束！黑棋获胜！");
+                playSound('win-sound');
+            } else if (scores.white >= targetScores.white) {
+                gameActive = false;
+                updateGameMessage("游戏结束！白棋获胜！");
+                updateGameLog("游戏结束！白棋获胜！");
+                playSound('win-sound');
+            }
+        }
+        
+        // 保存状态到历史记录
+        function saveStateToHistory() {
+            // 深拷贝棋盘
+            const boardCopy = board.map(row => [...row]);
+            moveHistory.push({
+                board: boardCopy,
+                currentPlayer: currentPlayer,
+                scores: {...scores},
+                targetScores: {...targetScores},
+                eliminationPlayer: eliminationPlayer,
+                isEliminationPhase: isEliminationPhase,
+                isDeadlockMode: isDeadlockMode
+            });
+            
+            // 限制历史记录长度
+            if (moveHistory.length > 20) {
+                moveHistory.shift();
+            }
+        }
+        
+        // 撤销上一步
+        function undoMove() {
+            if (moveHistory.length === 0) return;
+            
+            const previousState = moveHistory.pop();
+            board = previousState.board.map(row => [...row]);
+            currentPlayer = previousState.currentPlayer;
+            scores = {...previousState.scores};
+            targetScores = {...previousState.targetScores};
+            eliminationPlayer = previousState.eliminationPlayer;
+            isEliminationPhase = previousState.isEliminationPhase;
+            isDeadlockMode = previousState.isDeadlockMode;
+            
+            // 重置游戏状态
+            eliminationOptions = [];
+            selectedElimination = null;
+            firstPieceSelected = null;
+            isAITurn = false;
+            
+            // 更新UI
+            updateScoreDisplay();
+            updateTurnDisplay();
+            updateBoardDisplay();
+            updateGameMessage("已撤销上一步操作");
+            updateGameLog("撤销上一步操作");
+            
+            // 隐藏选项
+            document.getElementById('elimination-section').style.display = 'none';
+            document.getElementById('move-section').style.display = 'none';
+            
+            // 重新计算可行位置
+            calculatePossibleMoves();
+        }
+        
+        // 播放音效
+        function playSound(soundId) {
+            if (!soundEnabled) return;
+            
+            const sound = document.getElementById(soundId);
+            if (sound) {
+                sound.currentTime = 0;
+                sound.play().catch(e => console.log("音效播放失败:", e));
+            }
+        }
+        
+        // ==================== AI相关功能 ====================
+        
+        // AI下棋
+        function makeAIMove() {
+            if (!gameActive || currentPlayer !== 'white' || isAITurn === false) return;
+            
+            // 如果是消除阶段，不处理
+            if (isEliminationPhase) return;
+            
+            // 如果是死局模式，AI处理死局
+            if (isDeadlockMode) {
+                handleAIDeadlock();
+                return;
+            }
+            
+            // 获取AI移动位置
+            const move = getAIMove();
+            if (move) {
+                // 模拟点击
+                isAITurn = false;
+                updateGameMessage(`AI在(${move.row+1}, ${move.col+1})放置棋子`);
+                placePiece(move.row, move.col);
+            } else {
+                // 没有可行位置，检查是否为死局
+                checkDeadlock();
+            }
+        }
+        
+        // AI消除选择
+        function selectAIElimination() {
+            if (eliminationOptions.length === 0 || !selectedElimination) return;
+            
+            // 根据难度选择不同的延迟
+            let delay = 300;
+            if (aiDifficulty === 'easy') delay = 500;
+            else if (aiDifficulty === 'medium') delay = 700;
+            else if (aiDifficulty === 'hard') delay = 1000;
+            
+            updateGameMessage(`AI正在选择消除选项...`);
+            
+            setTimeout(() => {
+                // 随机选择一个选项
+                const filteredOptions = eliminationOptions.filter(option => !option.isSubRectangle);
+                if (filteredOptions.length > 0) {
+                    const randomIndex = Math.floor(Math.random() * filteredOptions.length);
+                    selectedElimination = filteredOptions[randomIndex];
+                    
+                    // 高亮显示
+                    highlightEliminationCells(selectedElimination.cells);
+                    
+                    // 延迟后确认消除
+                    setTimeout(() => {
+                        performElimination();
+                    }, 100);
+                } else if (eliminationOptions.length > 0) {
+                    // 如果没有过滤后的选项，选择第一个
+                    selectedElimination = eliminationOptions[0];
+                    performElimination();
+                }
+            }, delay);
+        }
+        
+        // AI处理死局
+        function handleAIDeadlock() {
+            if (!isDeadlockMode || currentPlayer !== 'white') return;
+            
+            updateGameMessage("AI正在处理死局...");
+            
+            // 延迟后处理
+            setTimeout(() => {
+                // 查找所有己方棋子
+                const myPieces = [];
+                for (let row = 0; row < 5; row++) {
+                    for (let col = 0; col < 5; col++) {
+                        if (board[row][col] === 'white') {
+                            myPieces.push({row, col});
+                        }
+                    }
+                }
+                
+                if (myPieces.length === 0) return;
+                
+                // 随机选择一个己方棋子
+                const myPiece = myPieces[Math.floor(Math.random() * myPieces.length)];
+                
+                // 查找相邻的对方棋子
+                const directions = [
+                    {dr: -1, dc: 0}, {dr: 1, dc: 0},
+                    {dr: 0, dc: -1}, {dr: 0, dc: 1}
+                ];
+                
+                const adjacentOpponents = [];
+                for (const dir of directions) {
+                    const newRow = myPiece.row + dir.dr;
+                    const newCol = myPiece.col + dir.dc;
+                    if (newRow >= 0 && newRow < 5 && newCol >= 0 && newCol < 5) {
+                        if (board[newRow][newCol] === 'black') {
+                            adjacentOpponents.push({row: newRow, col: newCol});
+                        }
+                    }
+                }
+                
+                if (adjacentOpponents.length > 0) {
+                    // 随机选择一个相邻的对方棋子
+                    const opponentPiece = adjacentOpponents[Math.floor(Math.random() * adjacentOpponents.length)];
+                    
+                    // 模拟点击第一个棋子
+                    firstPieceSelected = myPiece;
+                    
+                    // 延迟后模拟点击第二个棋子
+                    setTimeout(() => {
+                        performDeadlockSwap(myPiece.row, myPiece.col, opponentPiece.row, opponentPiece.col);
+                    }, 500);
+                } else {
+                    updateGameMessage("AI无法找到相邻的对方棋子");
+                }
+            }, 800);
+        }
+        
+        // 获取AI移动位置（根据难度）
+        function getAIMove() {
+            if (!gameActive || isDeadlockMode || eliminationOptions.length > 0) return null;
+            
+            const emptyCells = [];
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < 5; col++) {
+                    if (!board[row][col]) {
+                        emptyCells.push({row, col});
+                    }
+                }
+            }
+            
+            if (emptyCells.length === 0) return null;
+            
+            // 根据难度选择策略
+            if (aiDifficulty === 'easy') {
+                // 简单难度：随机选择
+                return emptyCells[Math.floor(Math.random() * emptyCells.length)];
+            } else if (aiDifficulty === 'medium') {
+                // 中等难度：优先选择中心位置
+                const centerCells = emptyCells.filter(cell => {
+                    const distFromCenter = Math.abs(cell.row - 2) + Math.abs(cell.col - 2);
+                    return distFromCenter <= 2;
+                });
+                
+                if (centerCells.length > 0) {
+                    return centerCells[Math.floor(Math.random() * centerCells.length)];
+                } else {
+                    return emptyCells[Math.floor(Math.random() * emptyCells.length)];
+                }
+            } else if (aiDifficulty === 'hard') {
+                // 困难难度：尝试创建矩形
+                // 首先检查是否可以创建实心矩形
+                for (const cell of emptyCells) {
+                    // 临时放置棋子
+                    board[cell.row][cell.col] = 'white';
+                    
+                    // 检查是否创建了矩形
+                    const rectangles = checkAllRectangles();
+                    const whiteRectangles = rectangles.filter(r => r.color === 'white');
+                    
+                    // 撤销临时放置
+                    board[cell.row][cell.col] = null;
+                    
+                    if (whiteRectangles.length > 0) {
+                        return cell;
+                    }
+                }
+                
+                // 如果不能创建矩形，优先选择靠近己方棋子的位置
+                const scoredCells = emptyCells.map(cell => {
+                    let score = 0;
+                    
+                    // 检查相邻的己方棋子
+                    const directions = [
+                        {dr: -1, dc: 0}, {dr: 1, dc: 0},
+                        {dr: 0, dc: -1}, {dr: 0, dc: 1}
+                    ];
+                    
+                    for (const dir of directions) {
+                        const newRow = cell.row + dir.dr;
+                        const newCol = cell.col + dir.dc;
+                        if (newRow >= 0 && newRow < 5 && newCol >= 0 && newCol < 5) {
+                            if (board[newRow][newCol] === 'white') {
+                                score += 2;
+                            } else if (board[newRow][newCol] === 'black') {
+                                score += 1;
+                            }
+                        }
+                    }
+                    
+                    // 中心位置加分
+                    const distFromCenter = Math.abs(cell.row - 2) + Math.abs(cell.col - 2);
+                    score += (4 - distFromCenter);
+                    
+                    return {cell, score};
+                });
+                
+                // 选择分数最高的
+                scoredCells.sort((a, b) => b.score - a.score);
+                return scoredCells[0].cell;
+            }
+            
+            return emptyCells[Math.floor(Math.random() * emptyCells.length)];
+        }
+        
+        // AI提示（简化版：随机选择一个可行位置）
+        function getAIHint() {
+            if (!gameActive || isDeadlockMode || eliminationOptions.length > 0) return null;
+            
+            const emptyCells = [];
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < 5; col++) {
+                    if (!board[row][col]) {
+                        emptyCells.push({row, col});
+                    }
+                }
+            }
+            
+            if (emptyCells.length === 0) return null;
+            
+            return emptyCells[Math.floor(Math.random() * emptyCells.length)];
+        }
+        
+        // 显示AI提示
+        function showAIHint() {
+            const move = getAIHint();
+            if (move) {
+                updateGameMessage(`AI提示：尝试在(${move.row+1}, ${move.col+1})放置棋子`);
+                
+                // 高亮提示位置
+                const cells = document.querySelectorAll('.cell');
+                cells.forEach(cell => {
+                    const row = parseInt(cell.dataset.row);
+                    const col = parseInt(cell.dataset.col);
+                    if (row === move.row && col === move.col) {
+                        cell.style.animation = 'pulse 0.5s 3';
+                        setTimeout(() => {
+                            cell.style.animation = '';
+                        }, 1500);
+                    }
+                });
+            } else {
+                updateGameMessage("AI无法提供提示");
+            }
+        }
+        
+        // 显示可行位置
+        function showPossibleMoves() {
+            if (possibleMoves.length > 0) {
+                updateGameMessage(`显示了${possibleMoves.length}个可行位置`);
+                highlightPossibleMoves();
+            }
+        }
+        
+        // 显示规则
+        function showRules() {
+            alert(`幻化棋规则概要（第五次修改版）：
+
+1. 基本玩法：
+   - 黑棋先手，轮流在5x5棋盘上放置棋子
+   - 放置棋子时，若相邻四个方向都是空格，则生成对方棋子
+   - 若相邻四个方向不都是空格，空格生成对方棋子，已有棋子的格将棋子翻转颜色
+
+2. 获胜条件：
+   - 同色棋子围成连续矩形即可得分
+   - 率先达到设定的分数者获胜！
+   - 矩形分为实心矩形和空心矩形两种
+
+3. 棋子说明：
+   - 空心矩形：四个同色棋子构成矩形的四个顶点，按顺时针连接形成四条边，每条边上都要充满同色棋子，矩形内部有没有棋子，有多少个棋子，有没有同色或异色的棋子都不做要求。（同色棋子围成一圈）
+   - 实心矩形：矩形内全部是同色棋子的矩形
+
+4. 消除规则（重要更新）：
+   - 谁得分就轮到谁放置
+   - 黑下完，黑得分，继续黑
+   - 黑下完，白得分，轮到白
+   - 白下完，白得分，继续白
+   - 白下完，黑得分，轮到黑
+   - 黑下完，有白有黑，先消白再消黑，继续黑
+   - 白下完，有白有黑，先消黑再消白，继续白
+
+5. 死局规则：
+   - 棋盘满且无矩形可消时，可选择己方棋子与相邻对方棋子交换
+   - 交换后变换对方棋子相邻的三个棋子颜色
+   - 若无连续矩形可消除继续上述操作，直到有连续矩形可消除为止
+
+6. 操作说明：
+   - 点击空位放置棋子
+   - 死局时先点击己方棋子，再点击相邻对方棋子交换
+   - 有消除选项时选择一种消除方式
+
+7. 分数设置：
+   - 黑棋和白棋可以设置不同的获胜分数（10-30分）
+   - 默认获胜分数为15分`);
+        }
+        
+        // 初始化事件监听
+        function initEventListeners() {
+            // 重新开始按钮
+            document.getElementById('restart-btn').addEventListener('click', initGame);
+            
+            // 提示按钮
+            document.getElementById('hint-btn').addEventListener('click', showPossibleMoves);
+            
+            // 规则按钮
+            document.getElementById('rules-btn').addEventListener('click', showRules);
+            
+            // 撤销按钮
+            document.getElementById('undo-btn').addEventListener('click', undoMove);
+            
+            // AI提示按钮
+            document.getElementById('auto-btn').addEventListener('click', showAIHint);
+            
+            // 确认消除按钮
+            document.getElementById('confirm-elimination').addEventListener('click', performElimination);
+            
+            // 取消移动按钮
+            document.getElementById('cancel-move').addEventListener('click', () => {
+                isDeadlockMode = false;
+                firstPieceSelected = null;
+                document.getElementById('move-section').style.display = 'none';
+                calculatePossibleMoves();
+                updateBoardDisplay();
+                updateGameMessage("已取消移动操作");
+            });
+            
+            // 音效控制按钮
+            document.getElementById('sound-btn').addEventListener('click', function() {
+                soundEnabled = !soundEnabled;
+                this.textContent = `音效: ${soundEnabled ? '开' : '关'}`;
+            });
+            
+            document.getElementById('music-btn').addEventListener('click', function() {
+                musicEnabled = !musicEnabled;
+                this.textContent = `背景音乐: ${musicEnabled ? '开' : '关'}`;
+                const bgMusic = document.getElementById('bg-music');
+                if (musicEnabled) {
+                    bgMusic.play().catch(e => console.log("音乐播放失败:", e));
+                } else {
+                    bgMusic.pause();
+                }
+            });
+            
+            // 游戏模式选择
+            const gameModeSelect = document.getElementById('game-mode');
+            const aiDifficultySection = document.getElementById('ai-difficulty');
+            
+            gameModeSelect.addEventListener('change', function() {
+                aiMode = this.value === 'ai';
+                if (aiMode) {
+                    aiDifficultySection.classList.add('active');
+                    updateGameMessage("已切换到人机对战模式，玩家执黑棋，AI执白棋");
+                } else {
+                    aiDifficultySection.classList.remove('active');
+                    updateGameMessage("已切换到双人对战模式");
+                }
+                
+                // 重新开始游戏
+                initGame();
+            });
+            
+            // 难度选择按钮
+            const difficultyButtons = document.querySelectorAll('.difficulty-btn');
+            difficultyButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    // 移除所有按钮的active类
+                    difficultyButtons.forEach(btn => btn.classList.remove('active'));
+                    
+                    // 给当前按钮添加active类
+                    this.classList.add('active');
+                    
+                    // 更新难度
+                    aiDifficulty = this.dataset.difficulty;
+                    updateGameMessage(`AI难度已切换为：${this.textContent}`);
+                    
+                    // 重新开始游戏
+                    if (aiMode) {
+                        initGame();
+                    }
+                });
+            });
+            
+            // 目标分数输入框事件
+            const blackTargetInput = document.getElementById('black-target-input');
+            const whiteTargetInput = document.getElementById('white-target-input');
+            
+            blackTargetInput.addEventListener('change', function() {
+                let value = parseInt(this.value);
+                if (value < 10) value = 10;
+                if (value > 30) value = 30;
+                this.value = value;
+                targetScores.black = value;
+                document.getElementById('black-target-display').textContent = value;
+                updateGameMessage(`黑棋获胜分数已设置为：${value}分`);
+            });
+            
+            whiteTargetInput.addEventListener('change', function() {
+                let value = parseInt(this.value);
+                if (value < 10) value = 10;
+                if (value > 30) value = 30;
+                this.value = value;
+                targetScores.white = value;
+                document.getElementById('white-target-display').textContent = value;
+                updateGameMessage(`白棋获胜分数已设置为：${value}分`);
+            });
+            
+            // 初始点击以启用音频（解决浏览器自动播放限制）
+            document.body.addEventListener('click', function initAudio() {
+                if (musicEnabled) {
+                    const bgMusic = document.getElementById('bg-music');
+                    bgMusic.play().catch(e => console.log("需要用户交互才能播放音频"));
+                }
+                document.body.removeEventListener('click', initAudio);
+            });
+        }
+        
+        // 页面加载完成后初始化游戏
+        window.addEventListener('DOMContentLoaded', () => {
+            createBoard();
+            initGame();
+            initEventListeners();
+        });
+    </script>
+</body>
+</html>
